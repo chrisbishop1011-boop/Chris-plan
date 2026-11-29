@@ -275,8 +275,8 @@ section.active { display: block; }
       <div class="budget-row"><span class="budget-name">Clothes + misc</span><span class="budget-val">−£150</span></div>
       <div class="budget-row"><span class="budget-name">Subs</span><span class="budget-val">−£63</span></div>
       <div class="budget-row"><span class="budget-name">Groceries</span><span class="budget-val">−£40</span></div>
-      <div class="budget-row"><span class="budget-name">O2 (switch to iD)</span><span class="budget-val">−£27</span></div>
-      <div class="budget-row total"><span class="budget-name">→ Marcus at month end</span><span class="budget-val" style="color:var(--gold)">£3,195</span></div>
+      <div class="budget-row"><span class="budget-name">iD Mobile (unlimited)</span><span class="budget-val">−£15</span></div>
+      <div class="budget-row total"><span class="budget-name">→ Marcus at month end</span><span class="budget-val" style="color:var(--gold)">£3,207</span></div>
     </div>
 
     <div class="highlight amber">
@@ -302,10 +302,10 @@ section.active { display: block; }
       <div class="budget-row"><span class="budget-name">Dining + social</span><span class="budget-val">−£500</span></div>
       <div class="budget-row"><span class="budget-name">Groceries</span><span class="budget-val">−£250</span></div>
       <div class="budget-row"><span class="budget-name">Clothes + misc</span><span class="budget-val">−£150</span></div>
-      <div class="budget-row"><span class="budget-name">Subs + iD Mobile</span><span class="budget-val">−£73</span></div>
+      <div class="budget-row"><span class="budget-name">Subs + iD Mobile</span><span class="budget-val">−£78</span></div>
       <div class="budget-row"><span class="budget-name">Vanguard ISA</span><span class="budget-val" style="color:var(--teal)">−£800</span></div>
       <div class="budget-row"><span class="budget-name">Freetrade</span><span class="budget-val" style="color:var(--teal)">−£200</span></div>
-      <div class="budget-row total"><span class="budget-name">Float</span><span class="budget-val" style="color:var(--gold)">£605</span></div>
+      <div class="budget-row total"><span class="budget-name">Float</span><span class="budget-val" style="color:var(--gold)">£600</span></div>
     </div>
 
     <div class="card">
@@ -383,13 +383,12 @@ function dayBudget(){const t=dayType();if(t==='office')return 25;if(t==='wfh')re
 // ── SCHEDULED ACTIONS ─────────────────────────────────────────────────────────
 const ACTIONS = [
   { id:'b1',  from:'2026-11-29', to:'2026-12-06', title:'Clear both Amex cards from Marcus: £2,800', sub:'Platinum £2,000 + Gold £800. Marcus pays ~4%, the cards charge 29.9%. Do it today.', urgent:true },
-  { id:'b2',  from:'2026-11-29', to:'2026-12-06', title:'Switch O2 → iD Mobile', sub:'You\'re out of contract. ~£10/mo for the same data. Saves £17/mo.', urgent:false },
-  { id:'b3',  from:'2026-12-01', to:'2026-12-12', title:'Lock the mortgage rate', sub:'£616.5k · 90% LTV · 40-year term · working to ~5% (£2,973/mo). Get the broker to secure the product now.', urgent:true },
+    { id:'b3',  from:'2026-12-01', to:'2026-12-12', title:'Lock the mortgage rate', sub:'£616.5k · 90% LTV · 40-year term · working to ~5% (£2,973/mo). Get the broker to secure the product now.', urgent:true },
   { id:'b4',  from:'2026-12-01', to:'2026-12-19', title:'Ask JM Reward: can the £50k retention go into pension via salary sacrifice?', sub:'Each £1 sacrificed costs you 44p. Also ask your 2026/27 pension input so far to check the £60k allowance.', urgent:true },
   { id:'b5',  from:'2026-12-01', to:'2026-12-19', title:'Open the joint bills account with your sister', sub:'Standing orders in at 65:35. Mortgage, council tax, energy, water, broadband, insurance all come out of it.', urgent:false },
   { id:'b6',  from:'2026-12-01', to:'2026-12-31', title:'Head of IR starts: £130k base', sub:'Christmas capped at £500. Everything else stays on the Phase 1 budget.', urgent:false },
   { id:'b7',  from:'2026-12-18', to:'2026-12-24', title:'First new payslip: check net ≈ £5,885', sub:'Check the 6% Platinum sacrifice, car allowance and ShareMatch are all showing.', urgent:false },
-  { id:'b8',  from:'2026-12-27', to:'2026-12-31', title:'Month end: surplus → Marcus', sub:'Target ~£3,195. Cash builds the post-completion buffer.', urgent:false },
+  { id:'b8',  from:'2026-12-27', to:'2026-12-31', title:'Month end: surplus → Marcus', sub:'Target ~£3,207. Cash builds the post-completion buffer.', urgent:false },
   { id:'b9',  from:'2027-01-04', to:'2027-01-15', title:'Exchange: buildings insurance live from exchange', sub:'For a freehold house, the risk is yours from exchange. Joint account pays.', urgent:true },
   { id:'b10', from:'2027-01-18', to:'2027-01-25', title:'Coventry → solicitor: ~£62,900', sub:'Use the exact figure on the completion statement. Phone the solicitor to confirm the bank details first, never by email.', urgent:true },
   { id:'b11', from:'2027-01-20', to:'2027-01-31', title:'January payday + £50k retention bonus', sub:'Per Reward: £30k sacrificed to pension, rest as cash (~£8.8k) → Vanguard before 5 April.', urgent:true },
@@ -560,7 +559,7 @@ function toggleHistory(k){const el=document.getElementById('hb_'+k);if(el)el.cla
 const MONTHS=[
   {label:'Now — end Nov 2026',entries:[
     {type:'debt',date:'This week',title:'Kill both Amex cards from Marcus.',sub:'£2,800 out of Marcus today. No reason to carry 29.9% debt while holding £30k in cash.',balance:'Amex: £0 · Marcus: ~£27,800'},
-    {type:'warning',date:'This week',title:'O2 → iD Mobile.',sub:'Out of contract. Saves £17/mo.',balance:''},
+    {type:'',date:'29 Nov',title:'Switched O2 → iD Mobile. ✓',sub:'£15/mo unlimited, down from £27. Saves £12/mo.',balance:''},
   ]},
   {label:'December 2026',entries:[
     {type:'payday',date:'1 Dec',title:'Head of IR starts.',sub:'£130k base, £7.5k car allowance, 30% bonus target. Net ≈ £5,885/mo after Platinum, ShareMatch, tax, NI and student loan.',balance:''},
@@ -576,7 +575,7 @@ const MONTHS=[
     {type:'completion',date:'~29 Jan',title:'You own the house.',sub:'Parents → £600. Council tax with Lambeth. Meter readings. Income protection starts.',balance:'Mortgage: £1,932/mo (your share)'},
   ]},
   {label:'February 2027 →',entries:[
-    {type:'completion',date:'Feb',title:'Phase 2: the house is running.',sub:'Vanguard £800/mo, Freetrade £200/mo. £5k furnishing pot from Marcus. Float ~£605/mo.',balance:'Emergency fund: ~£25k+'},
+    {type:'completion',date:'Feb',title:'Phase 2: the house is running.',sub:'Vanguard £800/mo, Freetrade £200/mo. £5k furnishing pot from Marcus. Float ~£600/mo.',balance:'Emergency fund: ~£25k+'},
     {type:'',date:'By 5 Apr',title:'Use the ISA allowance.',sub:'Coventry deposits this tax year count towards the £20k.',balance:''},
   ]},
   {label:'August 2027',entries:[
