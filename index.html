@@ -260,6 +260,7 @@ section.active { display: block; }
 <!-- BUDGET -->
 <section id="budgetSection">
   <div class="content">
+    <div id="budgetLive"></div>
 
     <div class="budget-phase">
       <div class="budget-phase-header">
@@ -281,7 +282,7 @@ section.active { display: block; }
 
     <div class="highlight amber">
       <div class="highlight-label">Daily Budgets</div>
-      <div class="highlight-text">Office days (Mon–Thu): £25 incl. travel. WFH (Fri): £10. Weekend: £50/day. December: +£500 Christmas, one-off.</div>
+      <div class="highlight-text">Day-to-day pot: £1,060/mo (travel £240 + office food £170 + social £500 + clothes/misc £150). The app splits it into daily budgets, roughly £30 office day, £12 Friday, £60 weekend day, adjusting for each month's calendar. Underspend is banked. December: +£500 Christmas, outside the pot.</div>
     </div>
 
     <div class="budget-phase">
@@ -376,9 +377,65 @@ const FURNISH = 5000;
 function fmt(n){return '£'+Math.round(Math.max(0,n)).toLocaleString('en-GB');}
 function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function fmtDate(k){const d=new Date(k+'T12:00:00');return d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'});}
-// Mon–Thu office, Fri WFH, Sat/Sun weekend
-function dayType(){const d=new Date().getDay();if(d===0||d===6)return 'weekend';if(d>=1&&d<=4)return 'office';return 'wfh';}
-function dayBudget(){const t=dayType();if(t==='office')return 25;if(t==='wfh')return 10;return 50;}
+// ── BUDGET ENGINE ─────────────────────────────────────────────────────────────
+// Monthly flexible pot = the day-to-day lines on the Budget tab (travel, office food, social, clothes/misc).
+// Phase 1 (pre-completion): 240 + 170 + 500 + 150 = 1,060. Phase 2 (house): 200 + 170 + 500 + 150 = 1,020.
+// Daily budgets split that pot across the month: office day weight 25, WFH 10, weekend 50.
+const POT_P1 = 1060, POT_P2 = 1020;
+const WEIGHTS = {office:25, wfh:10, weekend:50};
+function keyOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function typeOf(d){const w=d.getDay();if(w===0||w===6)return 'weekend';if(w>=1&&w<=4)return 'office';return 'wfh';}
+function potFor(d){return keyOf(d)<COMPLETION_DATE?POT_P1:POT_P2;}
+function daysInMonth(d){const out=[];const n=new Date(d.getFullYear(),d.getMonth()+1,0).getDate();for(let i=1;i<=n;i++)out.push(new Date(d.getFullYear(),d.getMonth(),i,12));return out;}
+function budgetFor(d){
+  const days=daysInMonth(d);
+  const totalW=days.reduce((a,x)=>a+WEIGHTS[typeOf(x)],0);
+  // pot follows the phase of the month's first day, so a month never has two pots
+  return Math.round(WEIGHTS[typeOf(d)]*potFor(days[0])/totalW);
+}
+function dayType(){return typeOf(new Date());}
+function dayBudget(){return budgetFor(new Date());}
+function spentOf(e){return (e.food||0)+(e.transport||0)+(e.social||0)+(e.other||0);}
+// Tracking starts on the first day logged; a part-month gets a prorated pot.
+function trackStart(){const ks=Object.keys(checkins).sort();return ks.length?ks[0]:todayKey();}
+function monthStats(){
+  const now=new Date();const tk=todayKey();const ts=trackStart();
+  const all=daysInMonth(now);
+  const days=all.filter(d=>keyOf(d)>=ts);
+  const pot=days.reduce((a,d)=>a+budgetFor(d),0);
+  let spent=0,banked=0,logged=0,unlogged=0,remainingW=0;
+  days.forEach(d=>{
+    const k=keyOf(d);const e=checkins[k];
+    if(e){const sp=spentOf(e);spent+=sp;banked+=budgetFor(d)-sp;logged++;}
+    else if(k<tk){unlogged++;}
+    if(k>tk||(k===tk&&!e))remainingW+=WEIGHTS[typeOf(d)];
+  });
+  const left=pot-spent;
+  const label=now.toLocaleDateString('en-GB',{month:'long'});
+  return {pot,spent,banked,logged,unlogged,left,remainingW,label,daysLeft:days.filter(d=>keyOf(d)>=tk).length};
+}
+function allTimeBanked(){
+  return Object.keys(checkins).reduce((a,k)=>{const d=new Date(k+'T12:00:00');return a+budgetFor(d)-spentOf(checkins[k]);},0);
+}
+function signed(n){return (n<0?'−':'+')+fmt(Math.abs(n));}
+function monthCardHtml(){
+  const m=monthStats();
+  const dl=m.daysLeft-(checkins[todayKey()]?1:0);const perDay=dl>0?m.left/dl:0;
+  const pct=Math.max(0,Math.min(100,(m.spent/m.pot)*100));
+  return `<div class="card" style="margin-bottom:12px;border-color:var(--teal)30">
+    <div class="card-label" style="color:var(--teal)">${m.label} · Spending Pot</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+      <div><div style="font-family:'DM Serif Display',serif;font-size:30px;color:${m.banked>=0?'var(--green)':'var(--coral)'}">${signed(m.banked)}</div><div style="font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;margin-top:3px">Banked vs daily budgets</div></div>
+      <div><div style="font-family:'DM Serif Display',serif;font-size:30px;color:var(--gold)">${fmt(m.left)}</div><div style="font-size:9px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:0.1em;margin-top:3px">Left of ${fmt(m.pot)} pot${m.pot<potFor(new Date())-5?' (part-month)':''}</div></div>
+    </div>
+    <div class="debt-bar-wrap"><div class="debt-bar-fill" style="width:${pct}%;background:var(--teal)"></div></div>
+    <div class="stat-row"><span class="stat-label">Spent this month (logged)</span><span class="stat-val">${fmt(m.spent)}</span></div>
+    <div class="stat-row"><span class="stat-label">Per day for the rest of the month</span><span class="stat-val" style="color:var(--gold)">${fmt(perDay)}</span></div>
+    <div class="stat-row"><span class="stat-label">Banked since starting</span><span class="stat-val" style="color:${allTimeBanked()>=0?'var(--green)':'var(--coral)'}">${signed(allTimeBanked())}</span></div>
+    ${m.unlogged>0?`<div class="stat-row"><span class="stat-label" style="color:var(--coral)">Days not logged this month</span><span class="stat-val" style="color:var(--coral)">${m.unlogged}</span></div>`:''}
+    <div style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5">Anything banked goes to Marcus at month end on top of the planned transfer.</div>
+  </div>`;
+}
 
 // ── SCHEDULED ACTIONS ─────────────────────────────────────────────────────────
 const ACTIONS = [
@@ -407,7 +464,7 @@ function renderToday(){
   const existing=checkins[key];
   const dt=dayType();
   const budget=dayBudget();
-  const dayLabel=dt==='office'?'Office day · £25':dt==='wfh'?'WFH day · £10':'Weekend · £50';
+  const dayLabel=(dt==='office'?'Office day':dt==='wfh'?'WFH day':'Weekend')+' · £'+budget;
   const actions=todayActions();
   const el=document.getElementById('todayContent');
 
@@ -448,7 +505,7 @@ function renderToday(){
         <div class="already-done-title" style="color:${existing.withinBudget?'var(--green)':'var(--coral)'}">${existing.withinBudget?'On track.':'Over budget.'}</div>
         <div class="already-done-sub">Spent: ${fmt(spent)}${existing.notes?'<br><em style="margin-top:4px;display:block">"'+existing.notes+'"</em>':''}</div>
         <button class="edit-today-btn" onclick="editToday()">Edit entry</button>
-      </div></div>`+streakHtml;
+      </div></div>`+monthCardHtml()+streakHtml;
   } else {
     document.getElementById('todayDot').style.display='block';
     const pf=existing||{};
@@ -469,7 +526,7 @@ function renderToday(){
         <textarea class="notes-input" id="spendNotes" placeholder="Optional...">${pf.notes||''}</textarea>
       </div>
       <button class="submit-btn" onclick="submitCheckin()">Save Today</button>
-    </div>`+streakHtml;
+    </div>`+monthCardHtml()+streakHtml;
     updateTotal();
   }
 }
@@ -536,6 +593,7 @@ function renderHistory(){
     <div class="stat-row"><span class="stat-label">Days logged</span><span class="stat-val">${keys.length}</span></div>
     <div class="stat-row"><span class="stat-label">Total spent</span><span class="stat-val" style="color:var(--coral)">${fmt(totalSpent)}</span></div>
     <div class="stat-row"><span class="stat-label">Average per day</span><span class="stat-val">${fmt(totalSpent/keys.length)}</span></div>
+    <div class="stat-row"><span class="stat-label">Banked vs daily budgets</span><span class="stat-val" style="color:${allTimeBanked()>=0?'var(--green)':'var(--coral)'}">${signed(allTimeBanked())}</span></div>
   </div>`;
   keys.forEach(k=>{
     const e=checkins[k];
@@ -604,6 +662,7 @@ function showSection(s){
   if(s==='history')renderHistory();
   if(s==='timeline')renderTimeline();
   if(s==='tracker')renderTracker();
+  if(s==='budget')document.getElementById('budgetLive').innerHTML=monthCardHtml();
 }
 
 // ── INIT ──────────────────────────────────────────────────────────────────────
